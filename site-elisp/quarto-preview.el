@@ -200,6 +200,8 @@ Saving the document triggers Quarto's live refresh.  Use
             (setq quarto-preview--process process)
             (process-put process 'quarto-source source)
             (process-put process 'quarto-python python)
+            (process-put process 'quarto-program program)
+            (process-put process 'quarto-context context)
             (process-put process 'quarto-frame (selected-frame))
             (let ((sentinel (process-sentinel process)))
               (set-process-sentinel

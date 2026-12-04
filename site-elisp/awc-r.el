@@ -196,12 +196,71 @@ If PACKAGE is missing, explain it without installing anything."
    "n <- ls(envir=.GlobalEnv); if (!length(n)) cat('Empty workspace\\n') else print(do.call(rbind, lapply(n, function(nm) { x <- get(nm, envir=.GlobalEnv); data.frame(name=nm, class=paste(class(x), collapse=','), type=typeof(x), length=length(x), row.names=NULL) })), row.names=FALSE)"
    "R Env"))
 
+(defun awc-r-environment-query (proc callback)
+  "Collect PROC's environment; CALLBACK receives DATA, ERROR and raw OUTPUT.
+Never start, interrupt, or select a session.  A busy process is refused."
+  (require 'awc-diagnostics)
+  (unless (process-live-p proc) (user-error "No running R session"))
+  (when (or (process-get proc 'busy) (process-get proc 'running-async?))
+    (user-error "R is busy; wait for its prompt before inspecting"))
+  (let ((output (generate-new-buffer " *R environment query*"))
+        (original-sentinel (process-sentinel proc)) watcher
+        (submitting t) completed pending finished)
+    (cl-labels ((cleanup ()
+                 (when (eq (process-sentinel proc) watcher)
+                   (set-process-sentinel proc original-sentinel))
+                 (when (buffer-live-p output) (kill-buffer output)))
+                (deliver (text &optional failure)
+                 (unless finished
+                   (setq finished t)
+                   (unwind-protect
+                       (let (data)
+                         (unless failure
+                           (condition-case err (setq data (awc-diagnostics-r-data text))
+                             (error (setq failure (error-message-string err)))))
+                         (funcall callback data failure text))
+                     (cleanup))))
+                (receive (text &optional failure)
+                 (if submitting (setq completed t pending (list text failure))
+                   (deliver text failure))))
+      ;; Observe this query's process exit without replacing ESS's behavior,
+      ;; polling, or leaving a hidden output buffer after an ended session.
+      (setq watcher (lambda (process event)
+                      (unwind-protect
+                          (when original-sentinel (funcall original-sentinel process event))
+                        (unless (process-live-p process)
+                          (receive "" (concat "R ended during inspection: " (string-trim event)))))))
+      (set-process-sentinel proc watcher)
+      (condition-case err
+          (progn
+            (awc-r-async-command
+             awc-diagnostics-r-code output proc
+             (lambda (_process text)
+               ;; ESS briefly waits during submission. A fast response can
+               ;; invoke this callback before ess-command's own buffer cleanup.
+               (receive text)))
+            (setq submitting nil)
+            (when completed (apply #'deliver pending)))
+        (error
+         (setq submitting nil finished t)
+         (cleanup)
+         (signal (car err) (cdr err)))))))
+
 (defun awc-r-info ()
   "Inspect the actual session's interpreter, libraries and Python selection."
   (interactive)
-  (awc-r--query
-   "cat(R.version.string, '\\nWorking directory:', getwd(), '\\nLibraries:\\n'); writeLines(.libPaths()); cat('RETICULATE_PYTHON:', Sys.getenv('RETICULATE_PYTHON'), '\\n'); print(vapply(c('httpgd','reticulate','languageserver'), requireNamespace, logical(1), quietly=TRUE))"
-   "R Environment"))
+  (let* ((proc (awc-r-process t))
+         (buffer (get-buffer-create (format "*R Environment: %s*" (buffer-name (process-buffer proc))))))
+    (awc-r-environment-query
+     proc (lambda (data failure _output)
+            (when (buffer-live-p buffer)
+              (with-current-buffer buffer
+                (let ((inhibit-read-only t))
+                  (erase-buffer) (insert (or failure (awc-diagnostics-r-text data)))
+                  (goto-char (point-min)) (special-mode)
+                  (setq-local awc-r--owner proc)))
+              (display-buffer buffer))))
+    buffer))
 
 (provide 'awc-r)
 ;;; awc-r.el ends here

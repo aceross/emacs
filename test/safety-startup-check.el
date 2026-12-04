@@ -75,6 +75,7 @@
     (should (eq (key-binding (kbd "p")) #'awc-workspace-switch))
     (should (eq (key-binding (kbd "P")) #'awc-workspace-current))
     (should (eq (key-binding (kbd "x")) #'tab-bar-close-tab))
+    (should (eq (key-binding (kbd "e")) #'awc-doctor))
     (should (eq (key-binding (kbd "W")) #'awc/writing))
     (execute-kbd-macro (kbd "W"))
     (should (eq (key-binding (kbd "g")) #'writegood-grade-level))

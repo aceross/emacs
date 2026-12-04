@@ -6,6 +6,7 @@
 (require 'subr-x)
 (defvar projectile-project-root-functions)
 (declare-function vterm "vterm" (&optional arg))
+(declare-function awc-doctor "awc-doctor" ())
 
 (defgroup awc-project nil "Local research project workflows." :group 'tools)
 
@@ -172,24 +173,29 @@ Keep project R settings (including renv startup) intact."
     (format "%s: %s:%s" kind (file-name-nondirectory (directory-file-name root))
             (substring (secure-hash 'sha256 (concat root "\0" python)) 0 12))))
 
-(defun awc-project-info ()
-  "Show project selection and missing capabilities without executing code."
-  (interactive)
+(defun awc-project-inspect ()
+  "Collect local project selections without launching or configuring anything.
+Keep executable lookup in the source environment separate from child PATH."
   (let* ((root (awc-project-root))
-         (resolution (condition-case err (list :python (awc-project-python))
-                       (user-error (list :error (error-message-string err)))))
+         (resolution (condition-case err (list :python (awc-project-python nil t))
+                       (error (list :error (error-message-string err)))))
          (python (plist-get resolution :python))
-         (selection (or python (plist-get resolution :error)))
-         (process-environment (append (awc-project-environment python) process-environment))
-         (exec-path (append (split-string (getenv "PATH") path-separator t) (list exec-directory)))
-         (source (buffer-name (awc-project-source-buffer))))
-    (with-help-window "*Project environment*"
-      (princ (format "Source: %s\nRoot: %s\nPython: %s\n\n" source root selection))
-      (dolist (tool '("quarto" "pyright-langserver" "R" "rg" "git"))
-        (princ (format "%s: %s\n" tool (or (executable-find tool) "MISSING"))))
-      (princ "\nSet awc-project-python in .dir-locals.el for an external environment.\n")
-      (princ "Existing REPLs and terminals keep their original environment.\n")
-      (princ "After changing selection: normal-mode; restart LSP and Quarto preview.\n"))))
+         (overrides (awc-project-environment python)))
+    (list :root root :marked (awc-project-find-root default-directory)
+          :python python :python-error (plist-get resolution :error)
+          :exec-path (copy-sequence exec-path) :path (getenv "PATH")
+          :environment (copy-sequence process-environment) :overrides overrides
+          :tools (mapcar (lambda (tool) (cons tool (executable-find tool)))
+                         (delete-dups (list "quarto" "pyright-langserver"
+                                            (if (boundp 'inferior-ess-r-program)
+                                                inferior-ess-r-program "R")
+                                            "R" "rg" "git"))))))
+
+(defun awc-project-info ()
+  "Open the unified, passive environment report for this source."
+  (interactive)
+  (require 'awc-doctor)
+  (awc-doctor))
 
 (defun awc-project-compile (command &optional require-python)
   "Run shell COMMAND at the project root with its selected environment.

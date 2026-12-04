@@ -15,6 +15,7 @@
 (autoload 'lsp-pyright-organize-imports "lsp-pyright" nil t)
 (autoload 'awc-workspace-switch "awc-workspace" nil t)
 (autoload 'awc-workspace-current "awc-workspace" nil t)
+(autoload 'awc-doctor "awc-doctor" nil t)
 (autoload 'tab-bar-close-tab "tab-bar" nil t)
 
 (autoload 'awc-research-import-zotero "awc-research" nil t)
@@ -103,7 +104,7 @@
     ("b" "Buffers" consult-project-buffer)
     ("g" "Git" magit-status)]
    ["Environment / execution"
-    ("e" "Inspect environment" awc-project-info)
+    ("e" "Environment health" awc-doctor)
     ("t" "Project terminal" awc-project-terminal)
     ("c" "Project shell command" awc-project-compile)
     ("r" "Python REPL" awc-python-run)
@@ -132,7 +133,7 @@
 ;; Reports share one bottom pane.  `display-buffer' keeps source focus;
 ;; explicit `pop-to-buffer' commands still select their interactive report.
 (add-to-list 'display-buffer-alist
-             '("\\`\\*\\(?:Writing QA: \\|Paper: \\|Quarto status: \\|Quarto inspect: \\|Project environment\\*\\|R Environment: \\|Project bibliography review\\*\\|Reference identity review\\*\\)"
+             '("\\`\\*\\(?:Environment health: \\|Writing QA: \\|Paper: \\|Quarto status: \\|Quarto inspect: \\|Project environment\\*\\|R Environment: \\|Project bibliography review\\*\\|Reference identity review\\*\\)"
                (display-buffer-in-side-window)
                (side . bottom) (slot . 0) (window-height . 0.3)
                (window-parameters . ((no-delete-other-windows . t)))))

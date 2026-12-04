@@ -113,7 +113,7 @@ since an older running session may still have pyvenv's global hooks active.
 | s   | Ripgrep search                              |
 | b   | Project buffers                             |
 | g   | Magit                                       |
-| e   | Inspect selected root, interpreter and tools |
+| e   | Unified environment health (=awc-doctor=)    |
 | t   | Project terminal                            |
 | c   | Run a project shell command                 |
 | r   | Python REPL                                 |
@@ -134,6 +134,101 @@ since an older running session may still have pyvenv's global hooks active.
 Ordinary =C-x p= project commands, =C-x g= Magit, =M-.= definition and =M-,=
 return remain available. The existing =C-c l= LSP menu provides references,
 rename, symbols and actions. =M-g f= now shows Flycheck's errors.
+
+** Environment health
+
+=C-c w e= / =M-x awc-doctor= opens a read-only report in the shared bottom
+pane. =awc-project-info= is a compatibility entry point to the same report.
+It shows the originating file, project root, inspection time, Emacs executable,
+source =exec-path= and =PATH=, project subprocess overrides, executable
+selections, cached Quarto context and recorded session identities. Opening it
+or pressing =g= does not launch a process, evaluate code, save a file, reload
+directory locals or change the selected environment.
+
+Each source owns its report and check logs. Indirect Quarto chunks and owned
+document logs lead back to that source; identical filenames in different
+projects remain separate. Standalone R inspection buffers retain their REPL
+owner. Without a project marker the current local directory is used. Remote
+sources show local Emacs information and the local package audit; project
+checks are unsupported and opening the report does not contact the host.
+
+=found= means an executable or module was located, not that its dependencies
+work. =not-checked= means no current evidence; =running= identifies an active
+check/session; =missing= identifies absent tools/modules; =failed= records
+an execution/parsing/timeout error; =mismatch= identifies different selections.
+=checked= means the specific requested inspection completed, not that an
+entire document is ready to render. Optional capabilities are labelled. A
+retained REPL/server/runtime mismatch is explained without restarting it.
+Quarto metadata can be stale: only its existing readiness workflow resolves it.
+
+| Explicit action | Scope and limits |
+|-----------------+------------------|
+| Check Python | Run the selected interpreter; report executable/prefix, discover ipykernel/nbclient/PyYAML/jupyter_client and list kernelspecs. Compare a cached named kernel's executable, including its PATH override. No kernel starts. Wrappers can require further inspection. Module discovery does not certify successful imports or document execution. |
+| Inspect running R | Query the matching idle ESS session's interpreter, directory, library paths, optional httpgd/reticulate/languageserver availability and RETICULATE_PYTHON. A missing/busy/mismatched session is not started or interrupted. |
+| Check Quarto version | Run the selected executable's version command. Use Detailed readiness and recovery for active document checks and the existing recovery controls. |
+| Audit Emacs packages | Read the existing Straight snapshot and inspect all repositories, aggregating missing, extra, changed, dirty and failed checks. No fetch, update, rebuild or snapshot rewrite. |
+| Compare interactive shell | Use the installed exec-path-from-shell reader in a disposable =-Q= Emacs worker with the configured shell and =-i=. Inherit the global Emacs environment, compare only PATH, Python/Conda selectors, Quarto/reticulate Python settings and R library/profile variables with the source and project-child environments. Never import results. |
+
+The shell result is a *fresh shell comparison*: startup files run explicitly,
+but it cannot inspect manual activation, aliases or functions in an already
+open terminal. A different environment is evidence to review, not an automatic
+repair. No additional package is required.
+
+One-shot tool/shell checks run asynchronously with a 10-second timeout; the
+package audit allows 60 seconds. Output is capped at 1 MiB. Results retain
+timestamps, errors and output links in Emacs buffers. =g=, =q=, killing the
+report or closing its source cancels only that report's one-shot processes
+(including worker descendants on Linux). Existing live R queries may finish;
+callbacks from an older report generation cannot overwrite newer results or
+logs. Editing the source while a check runs invalidates its result. Refresh
+retains old results as previous evidence requiring an explicit rerun.
+
+Configuration links visit existing files. Log links use recorded owners;
+global =*Messages*= and the Quarto YAML helper log are labelled global. Missing
+logs say “not created” and do not create empty buffers. Specialized
+=awc-r-info=, =quarto-check-python=, Quarto readiness/recovery and
+=awc-packages-audit= remain available. They share structured collectors;
+their explicit execution and error contracts are retained.
+
+*** QA and reproduction
+
+The doctor regressions run in both the core and built-in-only safety suites:
+
+#+begin_src sh
+emacs-xwidgets -Q --batch -l test/run-tests.el
+emacs-xwidgets -Q --batch -l test/run-safety-tests.el
+emacs-xwidgets -Q --batch -l test/safety-startup-check.el
+python3 test/run-doctor-checks.py
+#+end_src
+
+The last command uses the existing terminal harness and installed packages,
+with a private config/state/server under =/tmp=. It retains its evidence
+directory and requires existing Python and R, with no package installation.
+Two same-named documents use distinct Python venvs and R library paths. Checks
+assert passive behavior, correct report ownership, bottom-pane placement,
+busy/stale R handling, startup-noise tolerance and unchanged live process IDs,
+variables and unsaved text. Unit regressions cover broken/missing tools,
+kernel/LSP/runtime mismatches, malformed snapshots, simultaneous package
+discrepancies, failed jobs, output limits, timeouts, cancellation and source,
+report and output closure. Remote tests reject connection attempts.
+The 4 December acceptance run passes 221 core ERT tests, 50 safety tests,
+configured menu dispatch and native acceptance. The installed package audit
+reports 134 clean repositories. R-query tests cover both immediate completion
+inside ESS submission and process exit, with once-only callbacks and restored
+sentinels. Graphical presentation and non-Linux descendant cleanup were not
+validated in this batch.
+
+*** Adoption and rollback
+
+Restart Emacs to adopt the new lazy-loaded module and =C-c w e= binding.
+This batch does not change package versions, rendering policy, Projectile,
+tree-sitter or the broader UI configuration. There is no monitoring or repair.
+For rollback, preserve subsequent edits, then revert this diagnostic batch's
+changes to =awc-project.el=, =awc-packages.el=, =awc-r.el=, =init-workflow.el=
+and the Quarto context/preview/render/runtime files to their =a53b931= versions.
+Remove the new doctor/diagnostics modules only after restoring their callers;
+revert the associated tests/docs together. Restart a fresh Emacs. Do not
+reset unrelated work, restore package repositories or alter live sessions.
 
 ** Project workspaces
 

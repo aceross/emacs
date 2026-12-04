@@ -156,6 +156,39 @@ See [[file:next-session-handoff.org][the current handoff prompt]].
   uncommitted work describe their state before this publication step.
   See [[file:next-session-handoff.org][the current handoff]]; verify actual Git state when resuming.
 
+* 4 December 2026 — unified environment health
+
+- The approved diagnostic batch builds on published =a53b931= on =master=;
+  the user authorized committing and pushing it to =emacs/master=.
+  =C-c w e= now opens lazy-loaded =awc-doctor=;
+  =awc-project-info= remains a compatibility entry point.
+- The passive report combines source/project settings and existing session
+  identities with configuration/log links. Explicit asynchronous actions
+  inspect Python/kernels, an idle matching R session, Quarto version, all
+  Straight snapshot discrepancies and a fresh interactive shell. No automatic
+  process startup, repair, installation, rendering or environment import is
+  added. Specialized commands share collectors and retain their contracts.
+- Ownership covers indirect chunks, same-named documents, reused specialist
+  logs, source/report closure, cancellation and late callbacks. Remote sources
+  never initiate a connection. One-shot jobs have bounded output and 10-second
+  deadlines; package audits allow 60 seconds. Only owned workers/descendants
+  are cancelled; live language sessions remain intact.
+- Acceptance: 221 core ERT tests, 50 safety tests, configured menu dispatch,
+  and a private native terminal startup with real Python/R processes pass.
+  Two projects have distinct venvs/R libraries and retain process IDs,
+  variables and unsaved text. The installed package worker reports 134 clean
+  repositories. Tests caught and repaired remote mode-hook activation,
+  incorrect LSP identity comparisons, reused log ownership and fast ESS
+  callback cleanup. Native acceptance is reproducible with
+  =python3 test/run-doctor-checks.py=.
+- Limits: cached Quarto metadata and discoverable modules are not full
+  rendering evidence; use the existing readiness report. Fresh shells do not
+  represent manual terminal activation. Remote project probes, graphical
+  acceptance, non-Linux descendant cleanup and broader configuration
+  consolidation remain outside this batch. No packages were changed.
+- See [[file:research-workflows.org::*Environment health][usage, check contracts, reproduction and rollback]] and
+  [[file:next-session-handoff.org][the current handoff]] for the bounded adoption instructions.
+
 * Prioritized plan — 20 October 2026 baseline
 
 The intended workflow is discover → read/annotate → organize → question →

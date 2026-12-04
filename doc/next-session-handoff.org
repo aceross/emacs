@@ -1,7 +1,56 @@
-#+TITLE: Next-session handoff: project workspaces and editing continuity
+#+TITLE: Next-session handoff: unified environment health
 #+DATE: 2026-12-04
 
 * Current handoff
+
+The unified environment health plan is implemented on =master=, based on
+published =a53b931=. The user authorized committing this diagnostic batch and
+pushing it to =emacs/master=; verify actual Git state before continuing.
+The earlier navigation, workspaces and word-wrapping
+checkpoint is already published. Broader Projectile/tree-sitter/UI changes,
+P4 and background monitoring remain deferred.
+
+- Restart Emacs, then =C-c w e= / =M-x awc-doctor=. =awc-project-info= forwards
+  to the doctor. The module is lazy-loaded and reports use the existing
+  bottom pane. =g= refreshes passive information; =q= cancels owned one-shot
+  checks and dismisses the report.
+- Opening/refreshing reads existing source settings, cached Quarto context
+  and recorded sessions without launching/evaluating/saving/reloading locals.
+  Buttons explicitly inspect Python, matching idle R, Quarto version,
+  package snapshot drift or a fresh interactive shell. One-shot checks time
+  out after 10 seconds (packages: 60); live R queries can finish after report
+  closure, but stale callbacks cannot update newer results/logs.
+- Shared structured collectors live in =awc-diagnostics.el/.py=,
+  =awc-project-inspect=, =awc-r-environment-query= and
+  =awc-packages-audit-data=. Specialized R/Python/Quarto/package commands
+  retain their contracts. Quarto keeps its own readiness and recovery controls.
+  Preview/render identity and inspection/runtime log ownership are recorded.
+- QA: 221 core ERT tests, 50 built-in-only safety tests and configured menu
+  dispatch pass. A private native terminal Emacs passes two same-named
+  documents with distinct Python venvs and R library paths, explicit live
+  checks, busy/stale R handling, noisy shell startup and unchanged process
+  IDs, variables and unsaved buffers. The installed package worker reports
+  all 134 repositories clean. No package was installed or updated.
+- Reproduce native acceptance with =python3 test/run-doctor-checks.py=;
+  it reuses the terminal harness, isolates configuration/state/server and
+  retains evidence under =/tmp=. Core/safety logs for this batch are
+  =/tmp/awc-doctor-core.log= and =/tmp/awc-doctor-safety.log=;
+  configured menus: =/tmp/awc-doctor-menus.log=;
+  installed snapshot: =/tmp/awc-doctor-packages.log=; native acceptance:
+  =/tmp/awc-doctor-native-n8aams8c/=. Temporary logs may expire.
+- Findings repaired during QA: remote report directories could activate an
+  ESS directory hook; R and Quarto Python LSP identity shapes differed;
+  cached log links could outlive a specialist's owner change; fast ESS query
+  callbacks could run before submission finished and must defer temporary
+  buffer cleanup. Query cleanup also chains/restores ESS's sentinel when R
+  exits during inspection. Each now has regression coverage.
+- Limits and rollback are in [[file:research-workflows.org::*Environment health][the workflow guide]]. Remote project checks are
+  unsupported; a fresh shell cannot inspect activation in an existing
+  terminal; cached document metadata/module discovery is not render readiness.
+  Graphical presentation and non-Linux worker-tree cleanup were not validated.
+  Preserve the existing execution/recovery policies and package pins.
+
+* Previous handoff: project workspaces and editing continuity
 
 The first two ergonomics batches and Markdown/LaTeX word wrapping are
 implemented on =master=, based on =dbc4ed1=. The user authorized committing
@@ -30,7 +79,8 @@ and pushing this checkpoint to =emacs/master=. See the 4 December checkpoints in
   Graphical presentation and large-vault latency were not measured in these batches.
 - P4, cross-restart workspace restoration, a combined health report, UI
   consolidation and large-file safeguards remain future work. Preserve the
-  existing P0–P3 contracts.
+  existing P0–P3 contracts. The health-report item is superseded by the current
+  handoff above.
 
 * Previous handoff: merged P2/P3 baseline
 

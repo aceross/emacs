@@ -118,7 +118,9 @@
             (make-process
              :name (format "quarto-runtime-%s" (substring (quarto-runtime--document-id) 0 10))
              :command command :connection-type 'pipe :coding 'utf-8-unix :noquery t
-             :stderr (get-buffer-create (format "*Quarto runtime log: %s*" (buffer-name)))
+             :stderr (let ((log (get-buffer-create (format "*Quarto runtime log: %s*" (buffer-name)))))
+                       (with-current-buffer log (setq-local quarto-document--owner source))
+                       log)
              :filter #'quarto-runtime--filter
              :sentinel (lambda (process event)
                          (when (and (buffer-live-p source)

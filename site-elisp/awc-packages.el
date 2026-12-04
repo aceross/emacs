@@ -117,19 +117,43 @@ Do not fetch, normalize, build, push, or load third-party code."
         (push (cons (file-name-nondirectory directory) commit) versions)))
     (sort versions (lambda (a b) (string-lessp (car a) (car b))))))
 
+(defun awc-packages-audit-data ()
+  "Collect every snapshot discrepancy without loading or changing packages.
+Malformed snapshots still signal an error.  Git inspection disables optional
+index writes and filesystem-monitor hooks."
+  (let* ((expected (awc-packages-read-snapshot))
+         (parent (expand-file-name "straight/repos/" user-emacs-directory))
+         (actual (and (file-directory-p parent) (directory-files parent nil "^[^.]")))
+         (process-environment (cons "GIT_OPTIONAL_LOCKS=0" process-environment))
+         findings)
+    (dolist (name (delete-dups (append (mapcar #'car expected) actual)))
+      (let ((directory (expand-file-name name parent)) (pin (cdr (assoc name expected))))
+        (cond
+         ((not (file-directory-p directory))
+          (push (list :package name :status 'missing :detail "Repository missing or not a directory") findings))
+         (t
+          (unless pin (push (list :package name :status 'extra :detail "Absent from snapshot") findings))
+          (condition-case err
+              (progn
+                (let ((head (awc-packages--head directory)))
+                  (when (and pin (not (equal head pin)))
+                    (push (list :package name :status 'changed
+                                :detail (format "Expected %s; HEAD %s" pin head)) findings)))
+                (unless (string-empty-p
+                         (awc-packages--git directory "-c" "core.fsmonitor=false"
+                                            "status" "--porcelain=v1" "--untracked-files=all"))
+                  (push (list :package name :status 'dirty :detail "Local changes; preserve before recovery") findings)))
+            (error (push (list :package name :status 'failed :detail (error-message-string err)) findings)))))))
+    (list :count (length expected) :findings (nreverse findings))))
+
 (defun awc-packages-audit ()
   "Check all installed sources against the snapshot without modifying them.
 Report missing, extra, dirty, and changed repositories as errors."
   (interactive)
-  (let ((expected (awc-packages-read-snapshot))
-        (actual (awc-packages--installed-versions)))
-    (dolist (entry expected)
-      (unless (equal (cdr entry) (cdr (assoc (car entry) actual)))
-        (error "Package missing or differs from snapshot: %s" (car entry))))
-    (dolist (entry actual)
-      (unless (assoc (car entry) expected)
-        (error "Installed package is absent from snapshot: %s" (car entry))))
-    (message "Package snapshot matches %d clean source repositories" (length expected))
+  (let* ((data (awc-packages-audit-data)) (findings (plist-get data :findings)))
+    (when findings (error "Package audit: %s" (mapconcat
+                     (lambda (item) (format "%s: %s" (plist-get item :package) (plist-get item :status))) findings "; ")))
+    (message "Package snapshot matches %d clean source repositories" (plist-get data :count))
     t))
 
 (defun awc-packages-write-snapshot (file)

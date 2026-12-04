@@ -49,6 +49,8 @@ Works from prose, an indirect chunk, or this document's render log."
                        'compilation-mode (lambda (_) name))))
             (setq quarto-render--process (get-buffer-process log))
             (process-put quarto-render--process 'quarto-python python)
+            (process-put quarto-render--process 'quarto-program program)
+            (process-put quarto-render--process 'quarto-context context)
             (with-current-buffer log
               (setq-local quarto-preview--source source)
               (quarto-render-error-links)
@@ -109,20 +111,25 @@ Works from prose, an indirect chunk, or this document's render log."
 A named kernel can override QUARTO_PYTHON.  Compare its argv[0] with the
 selected path; relative argv uses PATH.  This command does not repair kernels."
   (interactive)
+  (require 'awc-diagnostics)
   (with-current-buffer (quarto-preview--source-buffer)
-    (let* ((python (awc-project-python))
+    (let* ((source (current-buffer))
+           (python (awc-project-python))
            (process-environment (append (awc-project-environment python) process-environment))
            (buffer (get-buffer-create "*Quarto Python check*")))
       (with-current-buffer buffer
         (let ((inhibit-read-only t))
           (erase-buffer)
           (insert (format "Selected Python: %s\n\n" python))
-          (call-process python nil t nil "-c"
-                        "import sys, importlib.util; print('Executable:', sys.executable); print('Prefix:', sys.prefix); [print(m, bool(importlib.util.find_spec(m))) for m in ('ipykernel', 'nbclient', 'yaml')]")
-          (insert "\nKernelspecs (check argv[0] for a named kernel):\n")
-          (call-process python nil t nil "-m" "jupyter" "kernelspec" "list" "--json")
+          (let ((command (awc-diagnostics-python-command python)))
+            (insert (with-temp-buffer
+                      (let ((status (apply #'call-process (car command) nil t nil (cdr command))))
+                        (if (eq status 0)
+                            (awc-diagnostics-python-text (awc-diagnostics-json (buffer-string)))
+                          (format "Python check failed (%s):\n%s" status (buffer-string)))))))
           (goto-char (point-min))
-          (special-mode)))
+          (special-mode)
+          (setq-local quarto-document--owner source)))
       (display-buffer buffer))))
 
 (provide 'quarto-render)

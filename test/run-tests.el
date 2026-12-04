@@ -14,6 +14,7 @@
 (require 'quarto-preview-test)
 (require 'awc-project-test)
 (require 'awc-workspace-test)
+(require 'awc-doctor-test)
 (require 'quarto-edit-test)
 (require 'quarto-document-test)
 (require 'quarto-assistance-test)

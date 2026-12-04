@@ -46,6 +46,7 @@ Unsaved front matter is parsed independently and overlays that metadata."
                (errors (get-buffer-create (format "*Quarto inspect: %s*" (buffer-name))))
                (format-choice quarto-format) (profile quarto-profile)
                (metadata (quarto-context-metadata)))
+          (with-current-buffer errors (setq-local quarto-document--owner source))
           (setq quarto-context--process
                 (make-process
                  :name "quarto-inspect" :buffer log :stderr errors :coding 'utf-8-unix :noquery t
