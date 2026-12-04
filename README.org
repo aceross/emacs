@@ -54,7 +54,9 @@ cleanup and missing-Quarto inspection buffers. See
 | Entry | Workflow |
 |-------+----------|
 | =C-c w= | Project, environment, execution, diagnostics and research menu |
+| =C-c w p / P / x= | Switch project workspace / use current project / close tab |
 | =C-c w n= | Zotero reference, local PDF, literature note and citation |
+| =C-c w n v / s= | Find any vault note by title/filename / search saved Markdown |
 | =C-c w W= | Writing checks and contextual Org templates |
 | =C-c w W c= | Explicit project prose QA (Vale; Markdown, Quarto, Org) |
 | =C-c w M= | Manuscript checks, manual review and frozen checkpoints |
@@ -63,6 +65,20 @@ cleanup and missing-Quarto inspection buffers. See
 | =C-x p= | Built-in project operations |
 | =C-x g= | Magit |
 | =C-c b= | Citar insertion using the document bibliography |
+
+File cursor positions persist across restarts through native Save Place,
+with state in =var/save-place.el=. Writing QA, manuscript, Quarto status,
+environment and reference-review reports share a bottom pane; =q= dismisses
+the report. Explicit report commands select it, while background display
+keeps the source selected. See [[file:doc/zotero-obsidian-quarto.org][vault navigation]] for search scope.
+
+Project workspaces keep a named tab and window layout per project in the
+current frame. Switching back restores the layout; closing a tab keeps its
+buffers and running sessions. Layouts last for the current Emacs session.
+See [[file:doc/research-workflows.org][project workspace commands and behavior]].
+
+Markdown and LaTeX enable word-boundary wrapping automatically through
+=visual-line-mode=, without inserting line breaks into the source files.
 
 [[file:doc/research-workflows.org][Project and language workflows]], [[file:doc/quarto-source-editor.org][Quarto guide]],
 [[file:doc/zotero-obsidian-quarto.org][literature workflow]], [[file:doc/bibliography-portability.org][bibliography ownership]],

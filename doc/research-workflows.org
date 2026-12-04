@@ -47,7 +47,7 @@ macOS. Quarto's subsequent source-editing stage is described in
 [[file:quarto-source-editor.org][Quarto source editing and document results]].
 
 Optional choices remain optional: a different LSP client, tree-sitter
-migration, notebook/Jupyter UI, file tree, persistent workspaces, or additional
+migration, notebook/Jupyter UI, file tree, workspace restoration across restarts, or additional
 Julia/C++ tooling. The existing editing and completion stack is retained.
 
 * One interpreter selection
@@ -106,7 +106,9 @@ since an older running session may still have pyvenv's global hooks active.
 
 | Key | Action                                      |
 |-----+---------------------------------------------|
-| p   | Switch project through Projectile           |
+| p   | Switch project workspace                    |
+| P   | Use the current source's project workspace  |
+| x   | Close the tab, keeping buffers and sessions |
 | f   | Find project file                           |
 | s   | Ripgrep search                              |
 | b   | Project buffers                             |
@@ -132,6 +134,42 @@ since an older running session may still have pyvenv's global hooks active.
 Ordinary =C-x p= project commands, =C-x g= Magit, =M-.= definition and =M-,=
 return remain available. The existing =C-c l= LSP menu provides references,
 rename, symbols and actions. =M-g f= now shows Flycheck's errors.
+
+** Project workspaces
+
+Arrange a project's manuscript, reference, REPL and results windows, then
+use =C-c w P= (=awc-workspace-current=) to name that layout for the current
+source's project. =C-c w p= (=awc-workspace-switch=) offers open workspaces,
+known project.el and Projectile projects, and a directory chooser. On the
+first switch away from an unassigned project tab, its layout is captured
+automatically. A new project opens in Dired; returning to it restores its
+windows, selected buffer and positions through native Emacs tabs.
+
+Each canonical local project root has one workspace per frame. The existing
+project-boundary rules apply, including nested projects. Symlink aliases
+reuse the same workspace. A parent path distinguishes duplicate folder names;
+renaming a tab does not change its project identity. An external reference
+opened within a workspace does not reassign the workspace to another project.
+Missing and remote directories are rejected before switching.
+
+=C-c w x= uses native =tab-bar-close-tab=. Buffers, unsaved edits and language
+processes remain available; use the existing language commands when you want
+to stop or restart a session. Native tab selection also works, and
+=C-x t u= can undo a closed tab. Closing the last tab follows Emacs's normal
+configured behavior. Buffers are still accessible across tabs through ordinary
+Emacs commands; tabs organize window layouts.
+
+Layouts last for the current session and frame. Save Place continues to
+remember file cursor positions across restarts. Selected projects are saved
+in project.el's existing project list. =M-x projectile-switch-project= remains
+available for its original behavior; =C-c w p= now selects workspaces.
+
+Disposable real Python/R acceptance (requires installed Python 3 and R, and
+creates temporary venvs without pip):
+
+#+begin_src sh
+emacs-xwidgets -Q --batch -l test/awc-workspace-integration.el
+#+end_src
 
 ** Python execution
 

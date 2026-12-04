@@ -21,6 +21,8 @@
 (declare-function citar-file--get-from-file-field "citar-file" (&optional keys))
 (declare-function citar-file-open "citar-file" (file))
 (declare-function citar-file-open-external "citar-file" (file))
+(declare-function consult-ripgrep "consult" (&optional dir initial))
+(defvar consult-ripgrep-args)
 (defvar citar-bibliography)
 (defvar citar--entries)
 (defvar citar-notes-paths)
@@ -277,6 +279,72 @@ LIBRARY defaults to `awc-research-zotero-library'.  Return the citation key."
                       ((and (string-prefix-p "'" value) (string-suffix-p "'" value))
                        (replace-regexp-in-string "''" "'" (substring value 1 -1) t t))
                       (t value))))))))))
+
+(defun awc-research--vault-root ()
+  "Return the existing, readable local vault directory."
+  (let ((vault (expand-file-name awc-research-vault-directory)))
+    (when (file-remote-p vault)
+      (user-error "Vault navigation requires a local directory"))
+    (unless (and (file-directory-p vault) (file-readable-p vault))
+      (user-error "Set awc-research-vault-directory to an existing readable vault"))
+    (file-name-as-directory (file-truename vault))))
+
+(defun awc-research--vault-candidates (vault)
+  "Return title/path completion candidates for Markdown files in VAULT.
+Include notes without citation keys.  Skip hidden files/directories and
+symlinks, and prefer an open buffer's unsaved scalar YAML title."
+  (let (candidates)
+    (dolist (file (directory-files-recursively
+                  vault "\\`[^.].*\\.md\\'" nil
+                  (lambda (directory)
+                    (not (string-prefix-p "." (file-name-nondirectory directory))))))
+      (when (and (not (file-symlink-p file)) (file-readable-p file)
+                 (file-in-directory-p file vault))
+        (let* ((buffer (find-buffer-visiting file))
+               (title (if buffer
+                          (with-current-buffer buffer
+                            (save-restriction
+                              (widen)
+                              (awc-research--property "title")))
+                        (with-temp-buffer
+                          (insert-file-contents file)
+                          (awc-research--property "title"))))
+               (title (if (and (stringp title) (not (string-empty-p title)))
+                          (replace-regexp-in-string "[\n\r\t ]+" " " title)
+                        (file-name-base file))))
+          (push (cons (format "%s  —  %s" title (file-relative-name file vault)) file)
+                candidates))))
+    (nreverse candidates)))
+
+;;;###autoload
+(defun awc-research-find-note ()
+  "Find an existing vault Markdown note by filename or scalar YAML title.
+Use ordinary completion, with relative paths distinguishing duplicate titles.
+This command needs neither a bibliography nor a running Zotero instance."
+  (interactive)
+  (let* ((vault (awc-research--vault-root))
+         (candidates (awc-research--vault-candidates vault)))
+    (unless candidates (user-error "No visible Markdown notes in %s" vault))
+    (let ((file (cdr (assoc (completing-read "Vault note: " candidates nil t)
+                            candidates))))
+      (unless (and file (file-readable-p file))
+        (user-error "Selected note is no longer readable; run the finder again"))
+      (find-file file))))
+
+;;;###autoload
+(defun awc-research-search-notes ()
+  "Search saved Markdown contents throughout the local vault with Consult.
+Include ignored notes, but exclude hidden paths, symlinks and other file types.
+Unsaved text is not searched or saved by this command."
+  (interactive)
+  (let ((vault (awc-research--vault-root)))
+    (unless (executable-find "rg")
+      (user-error "Vault content search requires ripgrep (rg)"))
+    (require 'consult)
+    (let ((consult-ripgrep-args
+           (append (ensure-list consult-ripgrep-args)
+                   '("--no-ignore --no-hidden --no-follow --no-search-zip --glob=*.md --glob=!**/.*"))))
+      (consult-ripgrep vault))))
 
 (defun awc-research--markdown-notes ()
   "Index citekey properties in vault notes, preferring unsaved open buffers."

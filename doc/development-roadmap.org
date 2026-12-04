@@ -70,7 +70,93 @@ below record acceptance, publication and the authorized two-file documentation
 follow-up on =master=. P4 remains planned and explicitly deferred.
 See [[file:next-session-handoff.org][the current handoff prompt]].
 
-* Current prioritized plan — 20 October 2026
+* 4 December 2026 — vault navigation and editing continuity
+
+- Scope: the user selected the first recommended ergonomics batch. Local
+  implementation starts at =dbc4ed1= on =master=; changes are uncommitted.
+- =awc-research-find-note= adds completion over visible Markdown notes,
+  matching scalar YAML titles and relative filenames without requiring a
+  citation. It preserves unsaved titles and distinguishes duplicate titles.
+  =awc-research-search-notes= searches saved contents through the installed
+  Consult/ripgrep stack. Both include ignored notes and exclude hidden paths,
+  symlinks and non-Markdown files. No index or watcher is introduced.
+- Native Save Place uses the existing no-littering state path. Writing QA,
+  manuscript, Quarto status/inspection, environment and reference-review
+  reports share one bottom pane. Passive display retains source focus;
+  explicit report commands select it. Native quit restores the previous view.
+- Acceptance: =emacs-xwidgets -Q --batch -l test/run-tests.el= passes 196 ERT
+  cases, including three new navigation regressions. Configured startup/menu
+  checks pass in disposable state. Two ordinary terminal launches with the
+  real early-init/init/shutdown hooks pass cursor persistence and eight
+  report kinds' reuse/focus/quit checks, with no startup warnings.
+  Logs: =/tmp/awc-navigation-regression.log= and
+  =/tmp/awc-navigation-native-63jg3sja/=. Temporary fixtures may expire.
+- Findings: the first layout check caught an unanchored output rule matching
+  an embedded R buffer name; it is now anchored. Batch mode intentionally
+  omits Save Place's shutdown hook, so restart acceptance used native terminal
+  sessions. A harness assumption that quit always deletes a reused pane was
+  corrected to respect Emacs's restoration of the previous report.
+- Limits: no graphical acceptance or large-vault performance measurement in
+  this batch. P7 has this validated subset; its other candidates and P4–P6
+  remain planned. Project tabs, a combined health report, UI consolidation
+  and large-file safeguards have not been implemented here.
+- Adoption/rollback: save buffers and restart. Revert this batch's navigation,
+  Save Place and display-rule edits to remove the features; preserve notes,
+  recovery files and private preferences. See [[file:zotero-obsidian-quarto.org][the navigation guide]].
+
+* 4 December 2026 — project workspaces
+
+- Scope: the user selected project workspaces as the next ergonomics batch.
+  This builds on the uncommitted navigation/continuity changes above, still
+  based on =dbc4ed1= on =master=.
+- =awc-workspace.el= associates canonical local project roots with native
+  tabs in the current frame. The first switch preserves an unassigned
+  project's existing windows; new projects open in Dired. Returning restores
+  the selected buffer, positions and window layout. Known project.el and
+  Projectile projects share the chooser. Renamed tabs and symlink aliases
+  retain project identity; duplicate folder names get a parent-path label.
+- =C-c w p= switches workspaces, =C-c w P= captures the current project and
+  =C-c w x= closes a tab. Native tab closure keeps buffers, unsaved edits and
+  language processes. Existing language commands retain session ownership.
+- Acceptance: 201 core ERT cases and 32 safety cases pass, including five
+  workspace regressions; configured startup verifies the three menu entries. The disposable live
+  Python/R check passes eight switches between two projects with distinct
+  venvs and R profiles, stable process IDs and variables, unsaved manuscripts,
+  source/reference/REPL/report layouts and non-destructive tab closure.
+  A normal configured terminal launch repeats that check with exact window
+  geometry and no startup warnings. Logs: =/tmp/awc-workspace-regression.log=,
+  =/tmp/awc-workspace-startup.log=, =/tmp/awc-workspace-integration.log= and
+  =/tmp/awc-workspace-native-dblm4wb2/=. Temporary fixtures may expire.
+- Test findings: the first R setup expression needed braces for ESS's
+  background-command wrapper. Layout assertions now compare buffer identity,
+  because opening duplicate filenames legitimately renames existing buffers.
+  Both were acceptance-harness corrections; language-session code is unchanged.
+- Limits: layouts last for the current session/frame; cross-restart layout
+  restoration is deferred. Native terminal geometry was checked, not PDF
+  rendering or graphical presentation. P4 and the remaining P7 candidates
+  remain planned. No new package dependency was introduced.
+- Adoption/rollback: save buffers and restart. To remove this batch, restore
+  the former Projectile menu entry and remove the workspace adapter and its
+  tests. Native tabs/buffers and project lists need no destructive cleanup.
+  See [[file:research-workflows.org][the project workspace guide]].
+
+* 4 December 2026 — prose wrapping and publication authorization
+
+- Markdown and LaTeX now enable native =visual-line-mode= through their mode
+  hooks, including the AUCTeX and built-in LaTeX hook names. This wraps words
+  visually without adding source line breaks.
+- Configured startup and actual Markdown/LaTeX file visits confirm
+  =visual-line-mode= and =word-wrap= enabled, =truncate-lines= disabled, and
+  unchanged file contents. Log: =/tmp/awc-prose-wrap-check.log=. The successful
+  check ran outside the sandbox because existing AUCTeX startup binds a local
+  server socket. No graphical wrapping measurement was added.
+- The user authorized committing and pushing all current configuration work
+  to =emacs/master=. The checkpoint combines the navigation/continuity and
+  project-workspace batches above with prose wrapping. Earlier references to
+  uncommitted work describe their state before this publication step.
+  See [[file:next-session-handoff.org][the current handoff]]; verify actual Git state when resuming.
+
+* Prioritized plan — 20 October 2026 baseline
 
 The intended workflow is discover → read/annotate → organize → question →
 analyze → write → verify → revise → validate → submit → archive. Reliability,
@@ -97,7 +183,7 @@ the particular unrun check, not treated as a passing result.
 | P4 Evidence search and verification | PLANNED; deferred | P1, P3 project boundaries | Separate instruction required before the small source-to-claim fixture with source-change invalidation |
 | P5 Reviewer/collaborator feedback | PLANNED | P3, P4 source/revision identity | Import, track, resolve and export a representative review without information loss |
 | P6 Bounded LLM assistance | PLANNED | P1, P4, explicit material/backend authorization | Selected-source comparison, separate critique and reviewed diff; fixed evaluation set |
-| P7 Analysis/project ergonomics | PLANNED | P0; actual workflow evidence | One bounded improvement at a time, preserving interpreter ownership |
+| P7 Analysis/project ergonomics | VALIDATED navigation/layout subsets; remainder PLANNED | P0; actual workflow evidence | Vault navigation, cursor/report continuity and project tabs pass; remaining improvements preserve interpreter ownership |
 
 Do not start P1 before the remaining critical P0 gates pass. Each independently
 useful sub-milestone gets one focused branch/PR. No automatic commits, pushes

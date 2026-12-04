@@ -26,6 +26,8 @@ references and literature-notes menu.
 | z | Search Zotero and import/associate one selected reference |
 | n | Create or reopen its Obsidian literature note |
 | N | Open associated Markdown or legacy filename-based Org notes |
+| v | Find any vault Markdown note by title or filename |
+| s | Search saved Markdown contents across the vault |
 | p | Open a local PDF through Citar/PDF Tools |
 | Z | Open the explicitly associated Zotero item |
 | o | Open the current vault note in Obsidian |
@@ -39,6 +41,25 @@ references and literature-notes menu.
 From a literature note, =n=, =p= and =Z= use its =citekey= property. Otherwise,
 they offer a reference selector. Multiple local PDFs or matching Markdown
 notes produce a choice rather than silently choosing one.
+
+** Whole-vault navigation
+
+=C-c w n v= (=awc-research-find-note=) lists all visible =.md= notes,
+including notes without citation keys. Completion matches scalar YAML
+=title= values and relative filenames; notes without a title use their
+filename. Paths distinguish repeated titles. Open buffers supply their
+current title even when unsaved or narrowed. Selecting a note reuses its
+existing buffer, preserving unsaved text. The picker scans on invocation;
+there is no persistent index or background watcher.
+
+=C-c w n s= (=awc-research-search-notes=) uses Consult and ripgrep to
+search saved Markdown contents in =awc-research-vault-directory=. Unsaved
+text is neither searched nor saved. Both commands include notes excluded
+by ignore files and skip hidden paths, symlinks and non-Markdown files.
+The existing local vault must be readable; navigation does not create one
+and needs no bibliography or running Zotero. Search requires =rg=.
+
+** Literature example
 
 For this example:
 

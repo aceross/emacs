@@ -1,7 +1,38 @@
-#+TITLE: Next-session handoff: merged P2/P3 baseline
-#+DATE: 2026-10-20
+#+TITLE: Next-session handoff: project workspaces and editing continuity
+#+DATE: 2026-12-04
 
 * Current handoff
+
+The first two ergonomics batches and Markdown/LaTeX word wrapping are
+implemented on =master=, based on =dbc4ed1=. The user authorized committing
+and pushing this checkpoint to =emacs/master=. See the 4 December checkpoints in
+[[file:development-roadmap.org][the roadmap]], [[file:research-workflows.org][project workspaces]] and [[file:zotero-obsidian-quarto.org][vault navigation]].
+
+- =C-c w n v= finds vault notes by scalar YAML title or filename; =C-c w n s=
+  searches saved Markdown with Consult/ripgrep. Notes need no citation key.
+- Native Save Place restores file positions, with state under =var/=.
+  Reports share a bottom pane, preserving passive-display versus explicit
+  selection behavior. Restart Emacs to adopt these changes.
+- =C-c w p= switches project workspaces; =C-c w P= preserves the current
+  project's layout; =C-c w x= closes the tab while keeping buffers and sessions.
+  Canonical project roots identify native tabs, including renamed tabs and
+  symlink aliases. Layouts last for the current session and frame.
+- Markdown and LaTeX enable =visual-line-mode= automatically. Soft wrapping
+  keeps words together without inserting line breaks into source files.
+- Validation: 201 core ERT cases, 32 safety cases and configured menu dispatch
+  pass. Earlier normal terminal launches confirmed cursor persistence and
+  report reuse/focus/quit.
+  Real two-project Python/R checks pass eight workspace switches in batch and
+  normal configured terminal startup, including exact native window geometry,
+  unchanged process IDs, interpreter selection, variables and unsaved buffers.
+  A later configured startup check confirms word wrapping and unchanged file
+  contents for Markdown and AUCTeX LaTeX.
+  Graphical presentation and large-vault latency were not measured in these batches.
+- P4, cross-restart workspace restoration, a combined health report, UI
+  consolidation and large-file safeguards remain future work. Preserve the
+  existing P0–P3 contracts.
+
+* Previous handoff: merged P2/P3 baseline
 
 [[https://github.com/aceross/emacs/pull/9][PR #9]] is MERGED into =master=. Final review found no further blockers;
 the user authorized merging after review. The merge commit is

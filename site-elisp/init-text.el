@@ -107,6 +107,9 @@
     (set-face-attribute 'font-latex-sectioning-5-face nil :inherit 'org-level-5))
   :hook
   ((LaTeX-mode . flyspell-mode)
+   ;; Soft wrapping keeps words intact without changing the source text.
+   (LaTeX-mode . visual-line-mode)
+   (latex-mode . visual-line-mode)
    (LaTeX-mode . LaTeX-math-mode)
    (LaTeX-mode . my-latex-custom-sectioning)
    (TeX-after-compilation-finished-functions . TeX-revert-document-buffer)))
@@ -156,6 +159,7 @@
          ("\\.markdown\\'" . markdown-mode))
   :init
   (setq markdown-command "multimarkdown")
+  :hook (markdown-mode . visual-line-mode)
   :config
   ;; Inherit Org-mode heading styles
   (set-face-attribute 'markdown-header-face-1 nil :inherit 'org-level-1)

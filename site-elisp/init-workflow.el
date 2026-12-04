@@ -13,9 +13,14 @@
 ;; Pyright does not autoload this command, but Transient validates every
 ;; suffix when opening the menu, even before a Python LSP session exists.
 (autoload 'lsp-pyright-organize-imports "lsp-pyright" nil t)
+(autoload 'awc-workspace-switch "awc-workspace" nil t)
+(autoload 'awc-workspace-current "awc-workspace" nil t)
+(autoload 'tab-bar-close-tab "tab-bar" nil t)
 
 (autoload 'awc-research-import-zotero "awc-research" nil t)
 (autoload 'awc-research-open-note "awc-research" nil t)
+(autoload 'awc-research-find-note "awc-research" nil t)
+(autoload 'awc-research-search-notes "awc-research" nil t)
 (autoload 'awc-research-open-zotero "awc-research" nil t)
 (autoload 'awc-research-open-pdf "awc-research" nil t)
 (autoload 'awc-research-open-in-obsidian "awc-research" nil t)
@@ -74,6 +79,8 @@
     ("b" "Review add/update from local snapshot" awc-bibliography-prepare)
     ("r" "Review refresh from Zotero" awc-bibliography-refresh)]
    ["Read / write"
+    ("v" "Find any vault note" awc-research-find-note)
+    ("s" "Search saved vault notes" awc-research-search-notes)
     ("n" "Obsidian literature note" awc-research-open-note)
     ("N" "Markdown / legacy Org notes" citar-open-notes)
     ("p" "Local PDF" awc-research-open-pdf)
@@ -88,7 +95,9 @@
 (transient-define-prefix awc/workflow ()
   "Research project commands."
   [["Project"
-    ("p" "Switch (Projectile)" projectile-switch-project)
+    ("p" "Switch project workspace" awc-workspace-switch)
+    ("P" "Current project workspace" awc-workspace-current)
+    ("x" "Close tab (keep buffers)" tab-bar-close-tab)
     ("f" "Find file" project-find-file)
     ("s" "Search" consult-ripgrep)
     ("b" "Buffers" consult-project-buffer)
@@ -120,9 +129,17 @@
 
 (global-set-key (kbd "C-c w") #'awc/workflow)
 
+;; Reports share one bottom pane.  `display-buffer' keeps source focus;
+;; explicit `pop-to-buffer' commands still select their interactive report.
+(add-to-list 'display-buffer-alist
+             '("\\`\\*\\(?:Writing QA: \\|Paper: \\|Quarto status: \\|Quarto inspect: \\|Project environment\\*\\|R Environment: \\|Project bibliography review\\*\\|Reference identity review\\*\\)"
+               (display-buffer-in-side-window)
+               (side . bottom) (slot . 0) (window-height . 0.3)
+               (window-parameters . ((no-delete-other-windows . t)))))
+
 ;; Reuse auxiliary windows without selecting them during evaluation/builds.
 (add-to-list 'display-buffer-alist
-             '("\\*\\(?:Python: \\|R: \\|R Inspect: \\|R Env: \\|R Environment: \\|Project command: \\|Quarto render: \\)"
+             '("\\`\\*\\(?:Python: \\|R: \\|R Inspect: \\|R Env: \\|Project command: \\|Quarto render: \\)"
                (display-buffer-reuse-window display-buffer-in-direction)
                (direction . below) (window-height . 0.3)
                (inhibit-same-window . t)))

@@ -99,6 +99,13 @@
     (add-to-list 'recentf-exclude no-littering-var-directory)
     (add-to-list 'recentf-exclude no-littering-etc-directory)))
 
+(use-package saveplace
+  :straight nil
+  :after no-littering
+  :demand t
+  :config
+  (save-place-mode 1))
+
 (use-package magit
   :diminish auto-revert-mode
   :bind (("C-x g" . magit-status))

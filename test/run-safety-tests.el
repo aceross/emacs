@@ -6,4 +6,5 @@
 (require 'awc-files-test)
 (require 'awc-packages-test)
 (require 'awc-preferences-test)
+(require 'awc-workspace-test)
 (ert-run-tests-batch-and-exit)
