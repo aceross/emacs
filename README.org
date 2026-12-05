@@ -14,6 +14,11 @@ remains independent. See [[file:doc/linux-xwidgets.org][build and desktop notes]
 selected executable or rebuild Emacs to adopt these configuration changes.
 Other platforms and long-running sessions need separate acceptance checks.
 
+Project navigation uses built-in =project.el= with shared Python/R/Quarto
+boundaries and native tab workspaces. =C-c w p= switches layouts; =C-x p=
+provides native project commands. See [[file:doc/research-workflows.org::*Project workspaces][project workspaces]] for discovery,
+the explicit saved-Projectile-list import, validation and rollback.
+
 * Installation, updates and recovery
 
 This checkout uses Straight and existing builds under =straight/=. Preserve

@@ -4,7 +4,6 @@
 (require 'project)
 (require 'compile)
 (require 'subr-x)
-(defvar projectile-project-root-functions)
 (declare-function vterm "vterm" (&optional arg))
 (declare-function awc-doctor "awc-doctor" ())
 
@@ -92,17 +91,79 @@ Never search above a nested repository or language project."
         (file-name-as-directory (file-truename directory)))))
 
 (defun awc-project-try (directory)
-  "Connect project.el to the same boundaries used by Projectile."
+  "Use the shared boundary with project.el's VC-aware file listing.
+Nested language projects retain their own root and the enclosing VC
+backend's ignore rules.  Non-VC projects support `project-vc-ignores'."
   (when-let* ((root (awc-project-find-root directory)))
     (let ((vc (project-try-vc directory)))
-      ;; Retain VC's efficient tracked-file and ignore handling when possible.
-      (if (and vc (equal root (file-truename (project-root vc)))) vc
-        (cons 'awc-project root)))))
+      (list 'vc (cadr vc) root))))
 
+;; Retain this root-only representation for saved workspace identities.
 (cl-defmethod project-root ((project (head awc-project))) (cdr project))
 (add-hook 'project-find-functions #'awc-project-try)
-(with-eval-after-load 'projectile
-  (add-to-list 'projectile-project-root-functions #'awc-project-find-root))
+
+;;;###autoload
+(defun awc-project-import-projectile (file)
+  "Import existing local roots from Projectile's saved FILE into project.el.
+Read data only; do not load Projectile or evaluate directory locals.  Skip
+missing/remote roots, merge canonical roots without duplicates, and retain
+the source file.  Back up an existing native list before an atomic replace.
+Repeated imports without new roots leave the native list untouched."
+  (interactive
+   (list (read-file-name "Projectile saved projects: "
+                        (expand-file-name "var/projectile/" user-emacs-directory)
+                        "known-projects.el" t)))
+  (when (file-remote-p file) (user-error "Import a local saved-project file"))
+  (require 'lisp-mode)
+  (let ((saved (with-temp-buffer
+                 (insert-file-contents file)
+                 (set-syntax-table emacs-lisp-mode-syntax-table)
+                 (let ((data (read (current-buffer))))
+                   (forward-comment (point-max))
+                   (unless (and (eobp) (proper-list-p data)
+                                (cl-every (lambda (path)
+                                            (and (stringp path)
+                                                 (file-name-absolute-p path)))
+                                          data))
+                     (user-error "Expected one list of absolute project directory names"))
+                   data)))
+        roots updated-projects (skipped 0) backup staged result)
+    (dolist (directory saved)
+      (if (or (file-remote-p directory) (not (file-directory-p directory)))
+          (cl-incf skipped)
+        (cl-pushnew (awc-project-root directory) roots :test #'equal)))
+    (project-known-project-roots) ; Initialize native state before binding it.
+    (let* ((destination (expand-file-name project-list-file))
+           (before project--list)
+           (project--list (copy-tree before))
+           (known (mapcar (lambda (root)
+                            (if (file-remote-p root) root
+                              (file-name-as-directory (file-truename root))))
+                          (project-known-project-roots))))
+      (dolist (root (reverse roots))
+        (unless (member root known)
+          (project-remember-project (cons 'awc-project root) t t)))
+      (setq result (list :added (- (length project--list) (length before))
+                         :skipped skipped))
+      (unless (equal before project--list)
+        (unwind-protect
+            (progn
+              (setq staged (make-temp-file (concat destination ".import-")))
+              (let ((project-list-file staged)
+                    ;; Importing must not prune unrelated native entries.
+                    (project-prune-zombie-projects nil))
+                (project--write-project-list))
+              (when (file-exists-p destination)
+                (setq backup (make-temp-file (concat destination ".before-projectile-")))
+                (copy-file destination backup t t t))
+              (rename-file staged destination t))
+          (when (and staged (file-exists-p staged)) (delete-file staged))))
+      (setq updated-projects project--list))
+    (setq project--list updated-projects)
+    (message "Imported %d projects; skipped %d missing/remote entries%s"
+             (plist-get result :added) skipped
+             (if backup (format "; backup: %s" backup) ""))
+    (append result (list :backup backup))))
 
 (defun awc-project-python (&optional directory optional)
   "Return the selected Python for DIRECTORY without resolving its symlink.

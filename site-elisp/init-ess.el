@@ -128,6 +128,9 @@
 
 ;;;; Tree-sitter and polymode
 
+;; This R integration owns the external tree-sitter/tree-sitter-langs
+;; dependencies. Straight activates them through its package requirements.
+;; Native treesit modes elsewhere do not replace the ESS highlighter.
 (use-package tree-sitter-ess-r
   :after ess
   :hook (ess-r-mode . tree-sitter-ess-r-mode-activate))

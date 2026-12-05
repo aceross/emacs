@@ -36,7 +36,10 @@
   ;; ---- Core: straight.el, use-package, global tools ----
   (require 'init-core)
 
-  ;; ---- UI: theme, fonts, modeline, tree-sitter, etc. ----
+  ;; ---- Projects: shared boundaries and native project.el commands ----
+  (require 'init-project)
+
+  ;; ---- UI: theme, fonts, modeline, etc. ----
   (require 'init-ui)
 
   ;; ---- Text-level tools: markdown, spellcheck, citations, etc. ----
@@ -53,7 +56,7 @@
   ;; R / ESS (uses LSP hooks defined above)
   (require 'init-ess)
 
-  ;; Python (project environments, native REPL, Projectile + LSP)
+  ;; Python (project environments, native REPL + LSP)
   (require 'init-python)
 
   ;; Common Lisp (SLY, etc.)

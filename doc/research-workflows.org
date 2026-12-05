@@ -53,9 +53,12 @@ Julia/C++ tooling. The existing editing and completion stack is retained.
 * One interpreter selection
 
 =site-elisp/awc-project.el= supplies the boundary, interpreter selection,
-subprocess environment and stable process names. Projectile remains available
-for project discovery/switching. Both Projectile and project.el use the same
-boundary function; project.el retains its VC backend when the root agrees.
+subprocess environment and stable process names. =init-project= loads this
+shared configuration before UI and language consumers. Native =project.el=
+owns project commands and the modeline follows it; Projectile is no longer
+activated. VC-aware file listing preserves repository ignores even when a
+nested language project has a different root from its enclosing repository.
+For non-VC projects, use =project-vc-ignores= for additional file exclusions.
 
 The nearest =.git=, =.hg=, =pyproject.toml=, =.projectile=, =renv.lock= or
 =*.Rproj= defines a boundary.
@@ -235,7 +238,7 @@ reset unrelated work, restore package repositories or alter live sessions.
 Arrange a project's manuscript, reference, REPL and results windows, then
 use =C-c w P= (=awc-workspace-current=) to name that layout for the current
 source's project. =C-c w p= (=awc-workspace-switch=) offers open workspaces,
-known project.el and Projectile projects, and a directory chooser. On the
+known project.el projects, and a directory chooser. On the
 first switch away from an unassigned project tab, its layout is captured
 automatically. A new project opens in Dired; returning to it restores its
 windows, selected buffer and positions through native Emacs tabs.
@@ -256,8 +259,71 @@ Emacs commands; tabs organize window layouts.
 
 Layouts last for the current session and frame. Save Place continues to
 remember file cursor positions across restarts. Selected projects are saved
-in project.el's existing project list. =M-x projectile-switch-project= remains
-available for its original behavior; =C-c w p= now selects workspaces.
+in project.el's existing project list. =C-c w p= selects workspaces;
+=C-x p p= invokes the native project switch/action menu. =C-x p f= finds a
+file, =C-x p g= searches the project and =C-x p b= uses Consult project buffers.
+
+Use =M-x project-remember-projects-under= and choose =~/Documents/work/=
+to discover projects in that directory. A prefix argument includes deeper
+subdirectories. Discovery is explicit; startup does not scan the work tree.
+Native project/workspace commands remember selected projects; simply visiting
+a file no longer updates a separate Projectile registry.
+
+** Migration and rollback
+
+=M-x awc-project-import-projectile= imports the saved list from
+=var/projectile/known-projects.el= without loading Projectile. It merges
+existing local roots into the native list, canonicalizes symlink aliases,
+skips missing/remote entries without connecting, and preserves the source.
+Malformed input fails before writing. An existing native list gets a unique
+=project-list.el.before-projectile-*= backup before atomic replacement;
+repeating an import without new roots does not rewrite the native list.
+There is no automatic startup import and directory locals are not evaluated.
+
+The 5 December 2026 migration added 32 roots to the one existing native entry,
+giving 33 projects. Seven unavailable entries remain in the original
+Projectile file. All 33 existing entries were VC-backed; none used nonempty
+=.projectile= filtering rules. =.projectile= remains a boundary marker, but its
+contents and Projectile-specific commands/settings are not interpreted by the
+native configuration. Built-in project commands replace basic navigation;
+Projectile's inferred test/run/source-test shortcuts are not replicated.
+
+The installed Projectile checkout and all 134 snapshot pins are retained.
+To roll back, restore this configuration batch from the preceding =cefa17b=
+baseline and restart Emacs after saving work. The original Projectile list is
+still available. If needed, restore the native list from its import backup
+while Emacs is stopped; its newly remembered roots can also safely remain.
+
+** Preserved editing features and validation
+
+Parent-mode hooks enable Writegood/Flyspell for prose, including LaTeX, and
+rainbow delimiters for programming modes, including ESS, without repeated
+child hooks.
+Word wrapping remains enabled for Markdown and LaTeX. Startup display defaults
+live in =early-init.el=; private Customize settings still load afterwards.
+The existing scrolling, current-line highlighting, navigation pulses and edit
+highlights remain enabled. The ESS integration owns its external tree-sitter
+dependencies; this is not a migration to native treesit. Indentation guides
+are suppressed in Quarto's prose host, including after global-mode toggles,
+and remain enabled in its R/Python indirect buffers.
+
+Validate this configuration in disposable terminal and graphical sessions:
+
+#+begin_src sh
+python3 test/run-project-checks.py
+python3 test/run-project-checks.py --gui
+#+end_src
+
+These checks use installed packages, private state and a private Emacs server.
+They cover inherited hooks, word wrapping without source changes, R syntax
+highlighting, Quarto host/chunk guides, modeline/LSP root selection and live
+Python/R workspaces. Separate ERT cases cover Git/non-VC file filtering,
+nested roots, symlinks, malformed imports, idempotence and failed writes.
+The graphical run saves a frame image for inspection. This does not claim
+startup speed improvements, large-project performance, complete LaTeX preview/
+SyncTeX acceptance, a native tree-sitter migration or validation on macOS.
+
+** Workspace acceptance
 
 Disposable real Python/R acceptance (requires installed Python 3 and R, and
 creates temporary venvs without pip):
@@ -640,7 +706,8 @@ pilot. The list below records the remaining work at this implementation stage.
 - [[https://github.com/emacs-lsp/lsp-mode/blob/master/clients/lsp-ts-query.el][Upstream corrected optional query client]].
 - [[https://quarto.org/docs/projects/virtual-environments.html][Quarto environments]] and
   [[https://quarto.org/docs/advanced/environment-vars.html][environment variable reference]].
-- [[https://docs.projectile.mx/projectile/projects.html][Projectile project detection]].
+- =M-x info-display-manual RET emacs=, chapter “Projects”, for native project
+  navigation, discovery and project-specific settings.
 - [[https://nx10.dev/httpgd/reference/hgd.html][httpgd device options]] and
   [[https://nx10.dev/httpgd/reference/hgd_url.html][viewer URLs]], plus
   [[https://nx10.dev/httpgd/articles/a00_installation.html][installation requirements]].

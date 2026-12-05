@@ -7,5 +7,6 @@
 (require 'awc-packages-test)
 (require 'awc-preferences-test)
 (require 'awc-workspace-test)
+(require 'awc-project-native-test)
 (require 'awc-doctor-test)
 (ert-run-tests-batch-and-exit)

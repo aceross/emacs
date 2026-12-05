@@ -23,7 +23,6 @@
 ;;  - Darkroom mode for distraction-free writing
 ;;  - Pulsar for visual feedback on various actions
 ;;  - Ligature support for programming modes
-;;  - Tree-sitter integration for improved syntax highlighting
 ;;
 
 ;;; Code:
@@ -74,9 +73,7 @@
   (smooth-scrolling-mode))
 
 (use-package rainbow-delimiters
-  :hook
-  ((prog-mode . rainbow-delimiters-mode)
-   (ess-mode  . rainbow-delimiters-mode)))
+  :hook (prog-mode . rainbow-delimiters-mode))
 
 (use-package hl-todo
   :config (global-hl-todo-mode t))
@@ -105,7 +102,7 @@
   (doom-modeline-lsp-icon t)
   (doom-modeline-time-icon t)
   (doom-modeline-time-live-icon t)
-  (doom-modeline-project-detection 'auto)
+  (doom-modeline-project-detection 'project)
   (doom-modeline-continuous-word-count-modes
    '(markdown-mode gfm-mode org-mode))
   :hook
@@ -186,9 +183,6 @@
                                        "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "~~" "(*" "*)"
                                        "\\\\" "://"))
   (global-ligature-mode t))
-
-(straight-use-package 'tree-sitter)
-(straight-use-package 'tree-sitter-langs)
 
 ;; Keep embedded previews fitted to their window when splitting or resizing.
 ;; Emacs 31.1 does not register this hook when loading xwidget.el.

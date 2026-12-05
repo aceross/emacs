@@ -7,7 +7,7 @@
 
 ;;; Commentary:
 ;; This configuration defines a Quarto mode using polymode with inner modes for R and Python.
-;; It disables tree-sitter highlighting, highlight-indent-guides, and LSP in the outer (Markdown)
+;; It disables tree-sitter highlighting, indent-guide, and LSP in the outer (Markdown)
 ;; buffer to help prevent erratic cursor behavior.
 ;;
 ;; It provides:
@@ -28,20 +28,32 @@
 (require 'quarto-diagnostics)
 (require 'quarto-runtime)
 (declare-function tree-sitter-hl-mode "tree-sitter-hl" (&optional arg))
-(declare-function highlight-indent-guides-mode "highlight-indent-guides" (&optional arg))
+(declare-function indent-guide-mode "indent-guide" (&optional arg))
+(declare-function indent-guide-remove "indent-guide" ())
 (declare-function lsp-disconnect "lsp-mode" ())
 (declare-function yaml-mode "yaml-mode" ())
 
-;; --- Disable Tree-sitter and Highlight-Indent-Guides in the Outer Mode ---
+;; --- Keep visual/execution helpers scoped to the appropriate buffer ---
+(defun quarto-disable-outer-indent-guide ()
+  "Keep indentation guides in code buffers, outside Quarto's prose host."
+  (when (and (bound-and-true-p poly-quarto-mode)
+             (not (buffer-base-buffer))
+             (bound-and-true-p indent-guide-mode))
+    (indent-guide-remove)
+    (indent-guide-mode -1)))
+
+;; Globalized modes can enable themselves after a major-mode hook completes.
+(with-eval-after-load 'indent-guide
+  (add-hook 'indent-guide-mode-hook #'quarto-disable-outer-indent-guide))
+
 (defun my/poly-markdown-disable-extras ()
-  "Disable conflicting highlighting and ordinary LSP in Quarto buffers."
-  (when (bound-and-true-p tree-sitter-hl-mode)
-    (tree-sitter-hl-mode -1))
-  (when (bound-and-true-p highlight-indent-guides-mode)
-    (highlight-indent-guides-mode -1))
-  ;; Optionally disconnect LSP in the outer buffer if active.
-  (when (bound-and-true-p lsp-mode)
-    (lsp-disconnect)))
+  "Disable conflicting highlighting and ordinary LSP in Quarto's host."
+  (unless (buffer-base-buffer)
+    (when (bound-and-true-p tree-sitter-hl-mode)
+      (tree-sitter-hl-mode -1))
+    (quarto-disable-outer-indent-guide)
+    (when (bound-and-true-p lsp-mode)
+      (lsp-disconnect))))
 (add-hook 'poly-quarto-mode-hook #'my/poly-markdown-disable-extras)
 
 (defun quarto-r-head (ahead) (quarto-document-match "r" 'head ahead))

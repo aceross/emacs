@@ -1,5 +1,5 @@
 #+TITLE: Emacs development roadmap
-#+DATE: 2026-10-20
+#+DATE: 2026-12-05
 #+TODO: PLANNED IN_PROGRESS BLOCKED | IMPLEMENTED VALIDATED DEFERRED
 #+OPTIONS: toc:2
 
@@ -69,6 +69,26 @@ fast-forwarded to that merge; the 20 October repair and merge/sync checkpoints
 below record acceptance, publication and the authorized two-file documentation
 follow-up on =master=. P4 remains planned and explicitly deferred.
 See [[file:next-session-handoff.org][the current handoff prompt]].
+
+* 5 December 2026 — native projects and configuration consolidation
+
+- Accepted scope: use built-in project.el and preserve visual features.
+  Implementation starts at published =cefa17b= on =master=; the user authorized
+  committing and pushing this batch. Native projects own navigation, workspace history and
+  modeline roots. Shared language boundaries retain VC-aware file filtering.
+- Saved-state migration added 32 native roots to the existing one, preserved
+  Projectile's original list and backed up the native list. Seven unavailable
+  entries remain in the old list. Import/discovery are explicit commands.
+  Installed packages and all 134 snapshot pins are retained for rollback.
+- Repeated parent/child hooks and startup display defaults are consolidated;
+  ESS owns external tree-sitter dependencies. Quarto's indentation exclusion
+  now targets the enabled package and leaves R/Python guides available.
+- Acceptance: 227 core ERT, 56 safety ERT, configured menus, native terminal/
+  graphical project checks, live two-project Python/R workspaces and doctor
+  checks pass. The checkout's 153 native file candidates match Projectile.
+  See [[file:next-session-handoff.org][the current handoff]] for evidence and [[file:research-workflows.org::*Migration and rollback][the workflow guide]] for rollback.
+- Limits: no speed claim, package removal, native treesit migration, LaTeX
+  preview/SyncTeX consolidation or macOS validation. P4 remains deferred.
 
 * 4 December 2026 — vault navigation and editing continuity
 

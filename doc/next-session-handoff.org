@@ -1,7 +1,49 @@
-#+TITLE: Next-session handoff: unified environment health
-#+DATE: 2026-12-04
+#+TITLE: Next-session handoff: native projects and configuration consolidation
+#+DATE: 2026-12-05
 
 * Current handoff
+
+The user accepted native project.el and a behavior-preserving UI cleanup.
+Implementation is based on published =cefa17b= on =master=. The user authorized
+committing this batch and pushing it to =emacs/master=; verify actual Git state
+before continuing.
+
+- =init-project= loads shared boundaries before UI/language consumers.
+  Projectile activation and the second workspace registry are removed;
+  project.el, Consult, the modeline and LSP use the shared native backend.
+  Nested language roots retain their enclosing VC's file-ignore behavior.
+- Explicit =awc-project-import-projectile= validates and merges local roots,
+  retaining the source and backing up the native list before atomic replace.
+  The local migration imported 32 roots; the native list now has 33. Seven
+  unavailable entries remain in Projectile's original file. Native backup:
+  =var/project-list.el.before-projectile-mm8n9k= (private, not tracked).
+  =M-x project-remember-projects-under= replaces explicit directory discovery.
+- Duplicate parent/child hooks and repeated startup UI defaults are removed.
+  Scrolling/highlighting features and Markdown/LaTeX wrapping are retained.
+  ESS owns the existing external tree-sitter dependencies. Quarto now disables
+  the actual indent-guide package in prose while retaining guides in chunks.
+- QA: 227 core ERT and 56 built-in-only safety tests passed; the six focused
+  native-project tests passed again after tightening migration input checks.
+  Configured menu dispatch, native terminal and graphical acceptance, live
+  two-project Python/R workspaces and native doctor acceptance passed. The
+  graphical frame was inspected. The checkout's 153 files matched Projectile's
+  file list exactly. All 134 package source pins remain clean and unchanged.
+- Evidence: =/tmp/awc-native-project-{core,safety,configured,packages,migration}.log=;
+  terminal =/tmp/awc-project-native-83tswwlf/=;
+  graphical =/tmp/awc-project-native-u_kkeh49/= (includes =frame.png=);
+  doctor =/tmp/awc-doctor-native-eu3s23im/=. Temporary logs may expire.
+  Changed helpers byte-compile; Quarto's existing Polymode macro emits an
+  obsolete =easy-mmode-define-keymap= warning. No runtime warnings occurred.
+  Reproduce project acceptance with =python3 test/run-project-checks.py=
+  and its =--gui= variant; use =python3 test/run-doctor-checks.py= for the doctor.
+- Restart Emacs to adopt the configuration. Rollback and command changes are
+  in [[file:research-workflows.org::*Migration and rollback][the workflow guide]]. No package deletion/upgrade, performance claim,
+  cross-restart layouts, broad tree-sitter migration or LaTeX preview/SyncTeX
+  consolidation is included. P4 remains deferred. The standalone R LSP suite
+  was not rerun: its disposable renv dependency is absent; native root selection
+  and live Python/R REPL ownership were checked instead.
+
+* Previous handoff: unified environment health
 
 The unified environment health plan is implemented on =master=, based on
 published =a53b931=. The user authorized committing this diagnostic batch and

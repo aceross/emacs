@@ -13,6 +13,7 @@
 (require 'awc-preferences-test)
 (require 'quarto-preview-test)
 (require 'awc-project-test)
+(require 'awc-project-native-test)
 (require 'awc-workspace-test)
 (require 'awc-doctor-test)
 (require 'quarto-edit-test)

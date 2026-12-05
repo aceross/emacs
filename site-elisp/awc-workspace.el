@@ -3,7 +3,6 @@
 (require 'awc-project)
 (require 'tab-bar)
 (require 'dired)
-(defvar projectile-known-projects)
 (defvar awc-workspace-history nil)
 
 (defun awc-workspace--source-root ()
@@ -47,7 +46,6 @@
          (roots (append (mapcar (lambda (tab) (alist-get 'awc-workspace-root tab))
                                 (tab-bar-tabs))
                         (project-known-project-roots)
-                        (and (boundp 'projectile-known-projects) projectile-known-projects)
                         (list source)))
          (choices
           (delete-dups

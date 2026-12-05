@@ -105,10 +105,10 @@
     (set-face-attribute 'font-latex-sectioning-4-face nil :inherit 'org-level-4)
     ;; Optionally, if you use a fifth level:
     (set-face-attribute 'font-latex-sectioning-5-face nil :inherit 'org-level-5))
+  ;; Flyspell is inherited from text-mode. Soft wrapping keeps words intact
+  ;; without changing the source text.
   :hook
-  ((LaTeX-mode . flyspell-mode)
-   ;; Soft wrapping keeps words intact without changing the source text.
-   (LaTeX-mode . visual-line-mode)
+  ((LaTeX-mode . visual-line-mode)
    (latex-mode . visual-line-mode)
    (LaTeX-mode . LaTeX-math-mode)
    (LaTeX-mode . my-latex-custom-sectioning)
@@ -174,7 +174,7 @@
   :ensure t
   :defer t
   :diminish writegood-mode
-  :hook (text-mode org-mode markdown-mode gfm-mode))
+  :hook (text-mode . writegood-mode))
 
 ;; Thesaurus lookup tool
 (use-package powerthesaurus

@@ -14,10 +14,5 @@
               ("C-c C-k" . awc-python-interrupt)
               ([remap run-python] . awc-python-run)))
 
-(use-package projectile
-  :config
-  (setq projectile-project-search-path '("~/Documents/work/"))
-  (projectile-mode +1))
-
 (provide 'init-python)
 ;;; init-python.el ends here

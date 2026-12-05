@@ -1,7 +1,6 @@
 ;;; awc-workspace-test.el --- Native project tab behavior -*- lexical-binding: t; -*-
 (require 'ert)
 (require 'awc-workspace)
-(defvar projectile-known-projects nil)
 
 (defmacro awc-workspace-test--fixture (&rest body)
   (declare (indent 0))
@@ -10,7 +9,6 @@
           (beta (file-name-as-directory (expand-file-name "beta/project" root)))
           (project-list-file (expand-file-name "projects" root))
           (project--list nil)
-          (projectile-known-projects nil)
           (tab-bar-closed-tabs nil)
           (old-tabs (frame-parameter nil 'tabs))
           (old-tab-mode tab-bar-mode)
@@ -133,8 +131,9 @@
 (ert-deftest awc-workspace-picker-combines-known-projects-and-preserves-cancelled-layout ()
   (awc-workspace-test--fixture
     (project-remember-project (cons 'awc-project alpha))
-    (let ((projectile-known-projects (list beta alpha (expand-file-name "missing" root)))
-          (before (awc-workspace-test--layout)))
+    (project-remember-project (cons 'awc-project beta))
+    (project-remember-project (cons 'awc-project (expand-file-name "missing" root)))
+    (let ((before (awc-workspace-test--layout)))
       (cl-letf (((symbol-function 'completing-read)
                  (lambda (_prompt choices &rest _)
                    (should (= (cl-count alpha choices :test #'equal) 1))

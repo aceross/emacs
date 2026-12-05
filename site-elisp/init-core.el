@@ -22,8 +22,7 @@
 (use-package emacs
   :straight nil
   :init
-  (setq inhibit-startup-screen t
-        initial-scratch-message nil
+  (setq initial-scratch-message nil
         sentence-end-double-space nil
         ring-bell-function 'ignore
         frame-resize-pixelwise t
@@ -71,10 +70,6 @@
   ;; (delete-selection-mode t)
   (recentf-mode t)
   (global-set-key (kbd "<escape>") 'keyboard-escape-quit)
-
-  (when (window-system)
-    (tool-bar-mode -1)
-    (toggle-scroll-bar -1))
 
   (winner-mode t)
   (global-hl-line-mode 1)

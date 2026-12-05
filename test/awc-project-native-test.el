@@ -1,0 +1,126 @@
+;;; awc-project-native-test.el --- Native backend and import regressions -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'awc-project)
+
+(defmacro awc-project-native-test--fixture (&rest body)
+  (declare (indent 0))
+  `(let* ((root (file-name-as-directory (make-temp-file "awc-native-project-" t)))
+          (default-directory root)
+          (project-list-file (expand-file-name "projects.el" root))
+          (project--list nil)
+          (project-prune-zombie-projects nil)
+          (project-list-exclude nil)
+          ;; Do not treat an unrelated/sandbox marker in /tmp as our VCS.
+          (locate-dominating-stop-dir-regexp "\\`/tmp/\\'")
+          (vc-ignore-dir-regexp "\\`/tmp/\\'")
+          (enable-local-variables nil)
+          (enable-dir-local-variables nil)
+          (vc-file-prop-obarray (make-vector 17 0)))
+     (unwind-protect (progn ,@body) (delete-directory root t))))
+
+(defun awc-project-native-test--file (name &optional text)
+  (let ((file (expand-file-name name)))
+    (make-directory (file-name-directory file) t)
+    (with-temp-file file (insert (or text "fixture\n")))
+    file))
+
+(ert-deftest awc-project-native-git-files-and-nested-ignores ()
+  (awc-project-native-test--fixture
+    (should (zerop (call-process "git" nil nil nil "init" "--quiet")))
+    (awc-project-native-test--file ".gitignore" ".venv/\nignored.txt\n")
+    (awc-project-native-test--file "tracked.py")
+    (should (zerop (call-process "git" nil nil nil "add" "tracked.py" ".gitignore")))
+    (dolist (name '("untracked.py" "ignored.txt" ".venv/dependency.py"
+                    "nested/pyproject.toml" "nested/analysis.py"
+                    "nested/ignored.txt" "nested/.venv/dependency.py"))
+      (awc-project-native-test--file name))
+    (let ((files (project-files (project-current nil))))
+      (should (member (expand-file-name "tracked.py") files))
+      (should (member (expand-file-name "untracked.py") files))
+      (should-not (member (expand-file-name "ignored.txt") files))
+      (should-not (member (expand-file-name ".venv/dependency.py") files)))
+    (let* ((default-directory (expand-file-name "nested/" root))
+           (project (project-current nil))
+           (files (project-files project)))
+      (should (equal (project-root project) default-directory))
+      (should (member (expand-file-name "analysis.py") files))
+      (should-not (member (expand-file-name "ignored.txt") files))
+      (should-not (member (expand-file-name ".venv/dependency.py") files))
+      (should-not (member (expand-file-name "tracked.py" root) files)))))
+
+(ert-deftest awc-project-native-non-vc-files-use-project-ignores ()
+  (awc-project-native-test--fixture
+    (awc-project-native-test--file "renv.lock")
+    (awc-project-native-test--file "analysis.R")
+    (awc-project-native-test--file "generated/output.R")
+    (let ((project-vc-ignores '("generated/")))
+      (let ((files (project-files (project-current nil))))
+        (should (member (expand-file-name "analysis.R") files))
+        (should-not (member (expand-file-name "generated/output.R") files))))))
+
+(ert-deftest awc-project-native-boundaries-and-symlinks ()
+  (awc-project-native-test--fixture
+    (awc-project-native-test--file ".projectile" "")
+    (awc-project-native-test--file "reports/_quarto.yml")
+    (awc-project-native-test--file "nested/renv.lock")
+    (make-symbolic-link (expand-file-name "nested" root) (expand-file-name "alias" root))
+    (should (equal (project-root (project-current nil (expand-file-name "reports/" root))) root))
+    (should (equal (project-root (project-current nil (expand-file-name "alias/" root)))
+                   (expand-file-name "nested/" root)))))
+
+(ert-deftest awc-project-native-import-preserves-merges-and-is-idempotent ()
+  (awc-project-native-test--fixture
+    (let* ((alpha (expand-file-name "alpha/" root))
+           (beta (expand-file-name "beta/" root))
+           (source (expand-file-name "projectile.el" root))
+           (alias (expand-file-name "alias/" root)))
+      (awc-project-native-test--file "alpha/pyproject.toml")
+      (awc-project-native-test--file "beta/renv.lock")
+      (make-symbolic-link alpha (directory-file-name alias))
+      (project-remember-project (cons 'awc-project alpha))
+      (let ((original (with-temp-buffer (insert-file-contents project-list-file) (buffer-string))))
+        (with-temp-file source
+          (prin1 (list alpha beta alias "/ssh:unreachable.invalid:/project/"
+                       (expand-file-name "missing/" root)) (current-buffer)))
+        (let* ((source-text (with-temp-buffer (insert-file-contents source) (buffer-string)))
+               (result (awc-project-import-projectile source))
+               (native-text (with-temp-buffer (insert-file-contents project-list-file) (buffer-string))))
+          (should (= (plist-get result :added) 1))
+          (should (= (plist-get result :skipped) 2))
+          (should (equal original (with-temp-buffer
+                                    (insert-file-contents (plist-get result :backup)) (buffer-string))))
+          (should (= (length (project-known-project-roots)) 2))
+          (should (equal source-text (with-temp-buffer (insert-file-contents source) (buffer-string))))
+          (should (= (plist-get (awc-project-import-projectile source) :added) 0))
+          (should (equal native-text (with-temp-buffer (insert-file-contents project-list-file) (buffer-string)))))))))
+
+(ert-deftest awc-project-native-import-rejects-malformed-data-before-writing ()
+  (awc-project-native-test--fixture
+    (awc-project-native-test--file "alpha/renv.lock")
+    (project-remember-project (cons 'awc-project (expand-file-name "alpha/" root)))
+    (let ((before (copy-tree project--list))
+          (original (with-temp-buffer (insert-file-contents project-list-file) (buffer-string))))
+      (dolist (text '("(\"/tmp/\" . bad)" "(\"/tmp/\" 42)" "(\"\")" "(\"relative\")"
+                      "(\"/tmp/\") (message \"bad\")"
+                      "#1=(\"/tmp/\" . #1#)" "(\"/tmp/\""))
+        (let ((source (awc-project-native-test--file "bad.el" text)))
+          (should-error (awc-project-import-projectile source)))
+        (should (equal project--list before))
+        (should (equal original (with-temp-buffer (insert-file-contents project-list-file) (buffer-string))))))))
+
+(ert-deftest awc-project-native-import-write-failure-preserves-state ()
+  (awc-project-native-test--fixture
+    (awc-project-native-test--file "alpha/renv.lock")
+    (awc-project-native-test--file "beta/renv.lock")
+    (project-remember-project (cons 'awc-project (expand-file-name "alpha/" root)))
+    (let ((before (copy-tree project--list))
+          (original (with-temp-buffer (insert-file-contents project-list-file) (buffer-string)))
+          (source (expand-file-name "projectile.el" root)))
+      (with-temp-file source (prin1 (list (expand-file-name "beta/" root)) (current-buffer)))
+      (cl-letf (((symbol-function 'rename-file) (lambda (&rest _) (error "Write failure"))))
+        (should-error (awc-project-import-projectile source)))
+      (should (equal project--list before))
+      (should (equal original (with-temp-buffer (insert-file-contents project-list-file) (buffer-string))))
+      (should-not (directory-files root nil "\\.import-")))))
+
+(provide 'awc-project-native-test)
